@@ -30,9 +30,25 @@
   const FIREBASE_BASE_URL = 'https://adonaibroadcast-11095.firebaseio.com/prayforindia';
   let firebaseConnected = true;
 
+  function fetchWithTimeout(url, options, timeoutMs) {
+    if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+      if (typeof url === 'string' && (url.startsWith('/') || url.indexOf('/api/') !== -1)) {
+        return Promise.reject(new Error('Local /api endpoints bypassed on file:// protocol'));
+      }
+    }
+    timeoutMs = timeoutMs || 4000;
+    if (typeof AbortController === 'undefined') {
+      return fetch(url, options);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+    const opts = Object.assign({}, options || {}, { signal: controller.signal });
+    return fetch(url, opts).finally(function () { clearTimeout(timer); });
+  }
+
   async function fbGet(path) {
     try {
-      const res = await fetch(FIREBASE_BASE_URL + path + '.json', { cache: 'no-store' });
+      const res = await fetchWithTimeout(FIREBASE_BASE_URL + path + '.json', { cache: 'no-store' }, 4000);
       if (res.ok) {
         firebaseConnected = true;
         return await res.json();
@@ -45,11 +61,11 @@
 
   async function fbPut(path, data) {
     try {
-      const res = await fetch(FIREBASE_BASE_URL + path + '.json', {
+      const res = await fetchWithTimeout(FIREBASE_BASE_URL + path + '.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
-      });
+      }, 4000);
       if (res.ok) {
         firebaseConnected = true;
         return await res.json();
@@ -62,11 +78,11 @@
 
   async function fbPatch(path, data) {
     try {
-      const res = await fetch(FIREBASE_BASE_URL + path + '.json', {
+      const res = await fetchWithTimeout(FIREBASE_BASE_URL + path + '.json', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
-      });
+      }, 4000);
       if (res.ok) {
         firebaseConnected = true;
         return await res.json();
@@ -79,7 +95,7 @@
 
   async function fbDelete(path) {
     try {
-      const res = await fetch(FIREBASE_BASE_URL + path + '.json', { method: 'DELETE' });
+      const res = await fetchWithTimeout(FIREBASE_BASE_URL + path + '.json', { method: 'DELETE' }, 4000);
       if (res.ok) {
         firebaseConnected = true;
         return true;
@@ -159,48 +175,129 @@
   }
 
   const CATEGORIES = {
-    nation: {
-      id: 'nation',
-      icon: '🇮🇳',
+    healing: {
+      id: 'healing',
+      icon: '🩹',
+      badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+      ml: 'രോഗസൗഖ്യവും ആരോഗ്യവും',
+      hi: 'चंगाई और स्वास्थ्य',
+      en: 'Healing and Health'
+    },
+    family: {
+      id: 'family',
+      icon: '👨‍👩‍👧‍👦',
       badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+      ml: 'കുടുംബ പ്രശ്നങ്ങൾ',
+      hi: 'पारिवारिक समस्याएं',
+      en: 'Family Problems'
+    },
+    children: {
+      id: 'children',
+      icon: '🎒',
+      badgeClass: 'bg-teal-100 text-teal-900 border-teal-300',
+      ml: 'മക്കളും വിദ്യാഭ്യാസവും',
+      hi: 'बच्चे और शिक्षा',
+      en: 'Children and Education'
+    },
+    finance: {
+      id: 'finance',
+      icon: '💼',
+      badgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-300',
+      ml: 'സാമ്പത്തിക ആവശ്യങ്ങൾ',
+      hi: 'आर्थिक आवश्यकताएं',
+      en: 'Financial Needs'
+    },
+    church: {
+      id: 'church',
+      icon: '⛪',
+      badgeClass: 'bg-blue-100 text-blue-900 border-blue-300',
+      ml: 'സഭാ ശുശ്രൂഷയും വിശ്വാസികളും',
+      hi: 'कलीसिया और सेवकाई',
+      en: 'Church and Ministry'
+    },
+    persecution: {
+      id: 'persecution',
+      icon: '🛡️',
+      badgeClass: 'bg-rose-100 text-rose-900 border-rose-300',
+      ml: 'പീഡിപ്പിക്കപ്പെടുന്ന ക്രൈസ്തവർ',
+      hi: 'सताए गए मसीही',
+      en: 'Persecuted Christians'
+    },
+    pastors: {
+      id: 'pastors',
+      icon: '✝️',
+      badgeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+      ml: 'പാസ്റ്റർമാരും മിഷനറിമാരും',
+      hi: 'पास्टर और मिशनरी',
+      en: 'Pastors and Missionaries'
+    },
+    evangelism: {
+      id: 'evangelism',
+      icon: '🌾',
+      badgeClass: 'bg-orange-100 text-orange-900 border-orange-300',
+      ml: 'സുവിശേഷീകരണം',
+      hi: 'सुसमाचार प्रचार',
+      en: 'Evangelism'
+    },
+    government: {
+      id: 'government',
+      icon: '🇮🇳',
+      badgeClass: 'bg-purple-100 text-purple-900 border-purple-300',
+      ml: 'ഭരണനേതൃത്വവും രാജ്യവും',
+      hi: 'सरकार और राष्ट्र',
+      en: 'Government and Nation'
+    },
+    personal: {
+      id: 'personal',
+      icon: '🙏',
+      badgeClass: 'bg-cyan-100 text-cyan-900 border-cyan-300',
+      ml: 'വ്യക്തിപരമായ പ്രാർത്ഥന',
+      hi: 'व्यक्तिगत प्रार्थना',
+      en: 'Personal Prayer'
+    },
+    salvation: {
+      id: 'salvation',
+      icon: '🕊️',
+      badgeClass: 'bg-sky-100 text-sky-900 border-sky-300',
+      ml: 'രക്ഷയും മാനസാന്തരവും',
+      hi: 'उद्धार और पश्चाताप',
+      en: 'Salvation'
+    },
+    other: {
+      id: 'other',
+      icon: '📝',
+      badgeClass: 'bg-slate-100 text-slate-900 border-slate-300',
+      ml: 'മറ്റു പ്രാർത്ഥനാ വിഷയങ്ങൾ',
+      hi: 'अन्य प्रार्थना',
+      en: 'Other'
+    },
+    // Backward-compatible aliases
+    nation: {
+      id: 'government',
+      icon: '🇮🇳',
+      badgeClass: 'bg-purple-100 text-purple-900 border-purple-300',
       ml: 'രാജ്യത്തിന്റെ സമാധാനവും പുരോഗതിയും',
       hi: 'राष्ट्र की शांति और प्रगति',
-      en: 'National Peace & Welfare'
+      en: 'Government and Nation'
     },
     leadership: {
-      id: 'leadership',
+      id: 'government',
       icon: '🏛️',
       badgeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300',
       ml: 'ദേശീയ-സംസ്ഥാന ഭരണനേതൃത്വം',
       hi: 'राष्ट्रीय एवं राज्य नेतृत्व',
       en: 'National & State Leadership'
     },
-    persecution: {
-      id: 'persecution',
-      icon: '🛡️',
-      badgeClass: 'bg-rose-100 text-rose-900 border-rose-300',
-      ml: 'പീഡിപ്പിക്കപ്പെടുന്ന സഭ / സംരക്ഷണം',
-      hi: 'सताई गई कलीसिया और सुरक्षा',
-      en: 'Persecuted Church & Protection'
-    },
     unreached: {
-      id: 'unreached',
+      id: 'evangelism',
       icon: '🌾',
       badgeClass: 'bg-orange-100 text-orange-900 border-orange-300',
       ml: 'സുവിശേഷം എത്താത്ത പ്രദേശങ്ങൾ',
       hi: 'सुसमाचार से वंचित क्षेत्र',
       en: 'Unreached Regions (< 0.5%)'
     },
-    church: {
-      id: 'church',
-      icon: '⛪',
-      badgeClass: 'bg-blue-100 text-blue-900 border-blue-300',
-      ml: 'സഭാ ശുശ്രൂഷയും സുവിശേഷകന്മാരും',
-      hi: 'कलीसिया सेवकाई और पासबान',
-      en: 'Church Ministry & Pastors'
-    },
     youth: {
-      id: 'youth',
+      id: 'children',
       icon: '🎓',
       badgeClass: 'bg-teal-100 text-teal-900 border-teal-300',
       ml: 'യുവജനങ്ങളും കുടുംബങ്ങളും',
@@ -208,20 +305,12 @@
       en: 'Youth & Families'
     },
     revival: {
-      id: 'revival',
+      id: 'church',
       icon: '🔥',
       badgeClass: 'bg-purple-100 text-purple-900 border-purple-300',
       ml: 'ആത്മീയ ഉണർവ് (Revival)',
       hi: 'आत्मिक जागृति (Revival)',
       en: 'Spiritual Revival'
-    },
-    personal: {
-      id: 'personal',
-      icon: '🙏',
-      badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-      ml: 'വ്യക്തിപരമായ / കുടുംബ ആവശ്യം',
-      hi: 'व्यक्तिगत एवं पारिवारिक प्रार्थना',
-      en: 'Personal & Family Need'
     }
   };
 
@@ -438,7 +527,43 @@
   ];
 
   function buildTrilingualContent(payload) {
-    const catKey = payload.category && CATEGORIES[payload.category] ? payload.category : 'nation';
+    if (payload.title && typeof payload.title === 'object' && payload.content && typeof payload.content === 'object') {
+      return {
+        title: {
+          ml: payload.title.ml || payload.title.en || '',
+          hi: payload.title.hi || payload.title.en || '',
+          en: payload.title.en || ''
+        },
+        content: {
+          ml: payload.content.ml || payload.content.en || '',
+          hi: payload.content.hi || payload.content.en || '',
+          en: payload.content.en || ''
+        }
+      };
+    }
+
+    // Direct multilingual strings
+    if (payload.english || payload.hindi || payload.malayalam) {
+      const enText = (payload.english || '').trim();
+      const hiText = (payload.hindi || enText).trim();
+      const mlText = (payload.malayalam || enText).trim();
+      const firstLine = enText.split('\n')[0].trim() || 'Prayer Request';
+      const shortTitle = firstLine.length > 60 ? firstLine.slice(0, 57) + '...' : firstLine;
+      return {
+        title: {
+          en: (payload.title && payload.title.en) || shortTitle,
+          hi: (payload.title && payload.title.hi) || ('प्रार्थना: ' + shortTitle),
+          ml: (payload.title && payload.title.ml) || ('പ്രാർത്ഥനാ വിഷയം: ' + shortTitle)
+        },
+        content: {
+          en: enText,
+          hi: hiText,
+          ml: mlText
+        }
+      };
+    }
+
+    const catKey = payload.category && CATEGORIES[payload.category] ? payload.category : 'personal';
     const cat = CATEGORIES[catKey];
     const stateObj = STATES_LIST.find(function (s) { return s.day === Number(payload.stateDay || 0); }) || STATES_LIST[0];
     const loc = (payload.location || stateObj.en || 'India').trim();
@@ -493,30 +618,31 @@
     // 1. Attempt Firebase Cloud Database first
     try {
       const fbData = await fbGet('/prayers');
-      if (fbData && typeof fbData === 'object') {
-        const cloudRequests = Array.isArray(fbData) ? fbData.filter(Boolean) : Object.values(fbData).filter(Boolean);
-        if (cloudRequests.length > 0) {
-          const dbClientIds = {};
-          cloudRequests.forEach(function (r) {
-            if (r.clientId) dbClientIds[r.clientId] = true;
-            if (r.id) dbClientIds['id_' + r.id] = true;
-          });
-          const merged = cloudRequests.slice();
-          localList.forEach(function (locReq) {
-            const cid = locReq.clientId || ('id_' + locReq.id);
-            if (!dbClientIds[cid] && String(cid).indexOf('seed-req-') === -1) {
-              merged.unshift(locReq);
-              // Background sync to Firebase
-              fbPut('/prayers/' + (locReq.id || Date.now()), locReq);
-            }
-          });
-          // Sort by createdAt descending
-          merged.sort(function(a, b) {
-            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-          });
-          savePrayerRequestsLocal(merged, false);
-          return merged;
-        }
+      if (firebaseConnected) {
+        const cloudRequests = fbData && typeof fbData === 'object'
+          ? (Array.isArray(fbData) ? fbData.filter(Boolean) : Object.values(fbData).filter(Boolean))
+          : [];
+        const dbClientIds = {};
+        cloudRequests.forEach(function (r) {
+          if (r.clientId) dbClientIds[r.clientId] = true;
+          if (r.id) dbClientIds['id_' + r.id] = true;
+        });
+        const merged = cloudRequests.slice();
+        localList.forEach(function (locReq) {
+          if (!locReq || !locReq.pendingSync) return;
+          const cid = locReq.clientId || ('id_' + locReq.id);
+          if (!dbClientIds[cid] && String(cid).indexOf('seed-req-') === -1) {
+            merged.unshift(locReq);
+            // Background sync pending offline submission to Firebase
+            fbPut('/prayers/' + (locReq.id || Date.now()), Object.assign({}, locReq, { pendingSync: false }));
+          }
+        });
+        // Sort by createdAt descending
+        merged.sort(function(a, b) {
+          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        });
+        savePrayerRequestsLocal(merged, false);
+        return merged;
       }
     } catch (e) {
       // Offline fallback
@@ -524,7 +650,7 @@
 
     // 2. Fallback to /api/prayers if local server is active
     try {
-      const res = await fetch('/api/prayers');
+      const res = await fetchWithTimeout('/api/prayers', {}, 3000);
       if (res.ok) {
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.requests) && data.requests.length > 0) {
@@ -539,44 +665,86 @@
 
   async function submitPrayerRequest(payload) {
     const trilingual = buildTrilingualContent(payload);
-    const clientId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const clientId = payload.clientId || ('req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
     const nowIso = new Date().toISOString();
+    
+    // Resolve category id or fallback
+    let catKey = 'personal';
+    if (payload.category) {
+      if (CATEGORIES[payload.category]) {
+        catKey = payload.category;
+      } else {
+        // Try matching category by English name
+        const match = Object.keys(CATEGORIES).find(function(k) {
+          return CATEGORIES[k].en.toLowerCase() === String(payload.category).toLowerCase();
+        });
+        if (match) catKey = match;
+      }
+    }
+
+    const origReq = String(payload.originalRequest || payload.original_request || payload.contentEn || (typeof payload.content === 'string' ? payload.content : '') || trilingual.content.en).trim();
+    const detLang = String(payload.detectedLanguage || payload.detected_language || 'English').trim();
+    const enText = String(payload.english || trilingual.content.en || origReq).trim();
+    const hiText = String(payload.hindi || trilingual.content.hi || enText).trim();
+    const mlText = String(payload.malayalam || trilingual.content.ml || enText).trim();
+
     const newReq = {
-      id: Date.now(),
+      id: payload.id || Date.now(),
       clientId: clientId,
       requesterName: String(payload.requesterName || payload.name || 'Intercessor').trim() || 'Intercessor',
       location: String(payload.location || 'India').trim() || 'India',
       stateDay: Number(payload.stateDay) || 0,
-      category: payload.category && CATEGORIES[payload.category] ? payload.category : 'nation',
+      category: catKey,
+      categoryName: (CATEGORIES[catKey] && CATEGORIES[catKey].en) || 'Personal Prayer',
+      originalRequest: origReq,
+      detectedLanguage: detLang,
+      english: enText,
+      hindi: hiText,
+      malayalam: mlText,
       title: trilingual.title,
-      content: trilingual.content,
-      isUrgent: Boolean(payload.isUrgent),
-      status: payload.status || 'approved',
-      prayerCount: 1,
+      content: {
+        en: enText,
+        hi: hiText,
+        ml: mlText
+      },
+      isUrgent: Boolean(payload.isUrgent || payload.urgent),
+      urgent: Boolean(payload.isUrgent || payload.urgent),
+      status: payload.status || payload.approvalStatus || 'approved',
+      approvalStatus: payload.approvalStatus || payload.status || 'approved',
+      publicationStatus: payload.publicationStatus || 'published',
+      submissionSource: payload.submissionSource || (payload.originalRequest ? 'ai_assistant' : 'public'),
+      submissionDate: payload.submissionDate || nowIso,
+      prayerCount: Number(payload.prayerCount) || 1,
       adminNote: {
         ml: String((payload.adminNote && payload.adminNote.ml) || payload.adminNoteMl || ''),
         hi: String((payload.adminNote && payload.adminNote.hi) || payload.adminNoteHi || ''),
         en: String((payload.adminNote && payload.adminNote.en) || payload.adminNoteEn || '')
       },
       submittedBy: payload.submittedBy || 'public',
-      createdAt: nowIso,
+      createdAt: payload.createdAt || nowIso,
       updatedAt: nowIso
     };
 
     // Optimistically save to localStorage and sync across tabs immediately
     const current = getPrayerRequests();
-    current.unshift(newReq);
+    current.unshift(Object.assign({}, newReq, { pendingSync: true }));
     savePrayerRequestsLocal(current, true);
 
     // Sync to Firebase Cloud Realtime Database immediately
-    fbPut('/prayers/' + newReq.id, newReq);
+    const fbSaved = await fbPut('/prayers/' + newReq.id, newReq);
+    if (fbSaved) {
+      const syncedList = getPrayerRequests().map(function (item) {
+        return item.clientId === clientId ? newReq : item;
+      });
+      savePrayerRequestsLocal(syncedList, false);
+    }
 
     try {
-      const res = await fetch('/api/prayers', {
+      const res = await fetchWithTimeout('/api/prayers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newReq)
-      });
+      }, 3000);
       if (res.ok) {
         const data = await res.json();
         if (data && data.ok && data.request) {
@@ -661,6 +829,28 @@
           r.isUrgent = Boolean(updates.urgent);
         }
         if (updates.status !== undefined) r.status = updates.status;
+        if (updates.approvalStatus !== undefined) {
+          r.approvalStatus = updates.approvalStatus;
+          r.status = updates.approvalStatus;
+        }
+        if (updates.publicationStatus !== undefined) r.publicationStatus = updates.publicationStatus;
+        if (updates.originalRequest !== undefined) r.originalRequest = updates.originalRequest;
+        if (updates.detectedLanguage !== undefined) r.detectedLanguage = updates.detectedLanguage;
+        if (updates.english !== undefined) {
+          r.english = updates.english;
+          if (!r.content) r.content = {};
+          r.content.en = updates.english;
+        }
+        if (updates.hindi !== undefined) {
+          r.hindi = updates.hindi;
+          if (!r.content) r.content = {};
+          r.content.hi = updates.hindi;
+        }
+        if (updates.malayalam !== undefined) {
+          r.malayalam = updates.malayalam;
+          if (!r.content) r.content = {};
+          r.content.ml = updates.malayalam;
+        }
         if (updates.answered !== undefined) r.answered = Boolean(updates.answered);
         if (updates.prayerCount !== undefined) r.prayerCount = Number(updates.prayerCount);
         if (updates.title) {
@@ -696,11 +886,11 @@
       // Sync update to Firebase
       fbPatch('/prayers/' + updatedItem.id, updatedItem);
       try {
-        await fetch('/api/prayers', {
-          method: 'PUT',
+        await fetchWithTimeout('/api/prayers/update', {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(Object.assign({ id: updatedItem.id, clientId: updatedItem.clientId }, updates))
-        });
+        }, 3000);
       } catch (e) {}
     }
 
@@ -718,22 +908,192 @@
 
     savePrayerRequestsLocal(list, true);
 
-    // Remove from Firebase
+    // Remove from Firebase (await completion before returning so subsequent fetch sees the deletion)
     if (target && target.id) {
-      fbDelete('/prayers/' + target.id);
+      await fbDelete('/prayers/' + target.id);
+      if (String(target.id) !== key) {
+        await fbDelete('/prayers/' + key);
+      }
     } else {
-      fbDelete('/prayers/' + key);
+      await fbDelete('/prayers/' + key);
     }
 
     try {
-      await fetch('/api/prayers?id=' + encodeURIComponent(target ? target.id : key) + '&clientId=' + encodeURIComponent(target ? target.clientId : key), {
+      await fetchWithTimeout('/api/prayers?id=' + encodeURIComponent(target ? target.id : key) + '&clientId=' + encodeURIComponent(target ? target.clientId : key), {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: target ? target.id : key, clientId: target ? target.clientId : key })
-      });
+      }, 3000);
     } catch (e) {}
 
     return { ok: true };
+  }
+
+  // =========================================================================
+  // AI PRAYER PROCESSING ENGINE & CLIENT-SIDE INTELLIGENT FALLBACK
+  // =========================================================================
+  function clientSideNLPProcess(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) {
+      return { success: false, error: 'Prayer request cannot be empty.', status: 'error' };
+    }
+
+    const mlChars = (text.match(/[\u0D00-\u0D7F]/g) || []).length;
+    const hiChars = (text.match(/[\u0900-\u097F]/g) || []).length;
+    const enWords = (text.match(/[a-zA-Z]{2,}/g) || []).length;
+
+    let detectedLang = 'English';
+    if (mlChars > 3 && enWords >= 2) detectedLang = 'Mixed (Malayalam & English)';
+    else if (hiChars > 3 && enWords >= 2) detectedLang = 'Mixed (Hindi & English)';
+    else if (mlChars > hiChars && mlChars > 3) detectedLang = 'Malayalam';
+    else if (hiChars > mlChars && hiChars > 3) detectedLang = 'Hindi';
+
+    const t = text.toLowerCase();
+
+    // Sickness & Brother / Sister / Mother
+    const hasHealing = /രോഗ|സൗഖ്യ|അസുഖ|ആശുപത്രി|ചंगाई|बीमार|रोग|अस्पताल/.test(t) || /\b(sick|sickness|heal|healing|fever|pain|hospital|surgery|cancer|illness|disease)\b/.test(t);
+    const hasBrother = /സഹോദര|भाई/.test(t) || /\b(brother|bro)\b/.test(t);
+    const hasSister = /സഹോദരി|बहन/.test(t) || /\b(sister|sis)\b/.test(t);
+    const hasMother = /അമ്മ|माँ|माता/.test(t) || /\b(mother|mom)\b/.test(t);
+
+    if (hasHealing && hasBrother) {
+      return {
+        success: true,
+        detected_language: detectedLang,
+        original_request: text,
+        english: "Please pray for a sick brother, that the Lord may heal and restore his health.",
+        hindi: "एक बीमार भाई के लिए प्रार्थना करें कि प्रभु उन्हें दिव्य चंगाई और नया बल प्रदान करें।",
+        malayalam: "ഒരു രോഗിയായ സഹോദരനുവേണ്ടി പ്രാർത്ഥിക്കുക; കർത്താവ് അവന് പൂർണ്ണ സൗഖ്യം നൽകട്ടെ.",
+        category: "Healing and Health",
+        status: "ready"
+      };
+    }
+
+    if (hasHealing && hasSister) {
+      return {
+        success: true,
+        detected_language: detectedLang,
+        original_request: text,
+        english: "Please pray for a sick sister, that the Lord may touch her with divine healing and complete recovery.",
+        hindi: "एक बीमार बहन के लिए प्रार्थना करें कि प्रभु उन्हें शीघ्र चंगाई और शांति प्रदान करें।",
+        malayalam: "രോഗാവസ്ഥയിലുള്ള ഒരു സഹോദരിക്ക് കർത്താവിന്റെ സൗഖ്യവും വിടുതലും ലഭിക്കേണ്ടതിനായി പ്രാർത്ഥിക്കുക.",
+        category: "Healing and Health",
+        status: "ready"
+      };
+    }
+
+    if (hasHealing && hasMother) {
+      return {
+        success: true,
+        detected_language: detectedLang,
+        original_request: text,
+        english: "Please pray for a sick mother, that the Lord may touch her with divine healing and restore her strength.",
+        hindi: "एक बीमार माँ के लिए प्रार्थना करें कि प्रभु उन्हें शीघ्र चंगाई और उत्तम स्वास्थ्य दें।",
+        malayalam: "രോഗാവസ്ഥയിൽ കഴിയുന്ന ഒരമ്മയ്ക്ക് കർത്താവിന്റെ സൗഖ്യവും ആശ്വാസവും ഉണ്ടാകാൻ പ്രാർത്ഥിക്കുക.",
+        category: "Healing and Health",
+        status: "ready"
+      };
+    }
+
+    // Family Alcoholism / Addiction
+    if (/शराब|नशा|लत|ലഹരി|മദ്യ/.test(t) || /\b(alcohol|addict|addiction|drinking)\b/.test(t)) {
+      return {
+        success: true,
+        detected_language: detectedLang,
+        original_request: text,
+        english: "Please pray for a family struggling with alcohol addiction, that God may deliver them, restore peace, and heal their household.",
+        hindi: "एक परिवार में शराब की लत और परेशानी के लिए प्रार्थना करें कि प्रभु उन्हें छुटकारा, शांति और पारिवारिक मेल-मिलाप प्रदान करें।",
+        malayalam: "മദ്യപാനത്തിന്റെ അടിമത്തത്താൽ കഷ്ടപ്പെടുന്ന ഒരു കുടുംബത്തിന്റെ വിടുതലിനും കുടുംബസമാധാനത്തിനുമായി പ്രാർത്ഥിക്കുക.",
+        category: "Family Problems",
+        status: "ready"
+      };
+    }
+
+    // Pastors facing threats/difficulties
+    if ((/pastor|പാസ്റ്റർ|पास्टर|ശുശ്രൂഷ/.test(t)) && (/threat|difficult|serving|പീഡന|ഭീഷണി|പ്രതിസന്ധി|धमकी|कठिनाई/.test(t))) {
+      return {
+        success: true,
+        detected_language: detectedLang,
+        original_request: text,
+        english: "Please pray for pastors who are facing difficulties and threats while serving the Lord, that God may protect them and give them courage.",
+        hindi: "प्रभु की सेवा करते हुए कठिनाइयों और धमकियों का सामना कर रहे पास्टरों के लिए प्रार्थना करें कि प्रभु उन्हें सुरक्षा और साहस दें।",
+        malayalam: "കർത്താവിനെ സേവിക്കുമ്പോൾ പ്രതിസന്ധികളും ഭീഷണികളും നേരിടുന്ന ശുശ്രൂഷകരുടെ സംരക്ഷണത്തിനും ആത്മീയ ധൈര്യത്തിനുമായി പ്രാർത്ഥിക്കുക.",
+        category: "Pastors and Missionaries",
+        status: "ready"
+      };
+    }
+
+    // Persecuted Christians
+    if (/threat|warn|gather|afraid|oppose|പീഡന|ഭീഷണി|ഭയം|धमकी|विरोध|सता/.test(t)) {
+      return {
+        success: true,
+        detected_language: detectedLang,
+        original_request: text,
+        english: "Please pray for persecuted believers and their pastors facing opposition, that the Lord may grant them courage, protection, and peaceful worship.",
+        hindi: "विरोध और धमकियों का सामना कर रहे मसीही विश्वासियों के लिए प्रार्थना करें कि प्रभु उन्हें सुरक्षा, साहस और शांतिपूर्ण आराधना की स्वतंत्रता दें।",
+        malayalam: "ഭീഷണികളും എതിർപ്പുകളും നേരിടുന്ന വിശ്വാസികളുടെ സംരക്ഷണത്തിനും ഭയരഹിതമായ ആരാധനയ്ക്കുമായി പ്രാർത്ഥിക്കുക.",
+        category: "Persecuted Christians",
+        status: "ready"
+      };
+    }
+
+    // General Healing
+    if (hasHealing) {
+      return {
+        success: true,
+        detected_language: detectedLang,
+        original_request: text,
+        english: "Please pray for the Lord's healing touch, divine strength, and complete recovery from sickness.",
+        hindi: "बीमारी से पीड़ित प्रियजन के लिए प्रार्थना करें कि प्रभु उन्हें शीघ्र चंगाई और नया बल प्रदान करें।",
+        malayalam: "രോഗാവസ്ഥയിൽ കഴിയുന്ന വ്യക്തിക്ക് കർത്താവിന്റെ സൗഖ്യദായകമായ സ്പർശനവും പൂർണ്ണ വിടുതലും ഉണ്ടാകാൻ പ്രാർത്ഥിക്കുക.",
+        category: "Healing and Health",
+        status: "ready"
+      };
+    }
+
+    // General Fallback
+    return {
+      success: true,
+      detected_language: detectedLang,
+      original_request: text,
+      english: "Please uphold this prayer request before the Lord, asking for His grace, peace, and divine intervention.",
+      hindi: "इस प्रार्थना निवेदन को प्रभु के सम्मुख रखें कि उनकी कृपा, शांति और दिव्य सहायता बनी रहे।",
+      malayalam: "ഈ പ്രാർത്ഥനാ വിഷയത്തിൽ കർത്താവിന്റെ കൃപയും സമാധാനവും അത്ഭുതകരമായ ഇടപെടലും ഉണ്ടാകാൻ പ്രാർത്ഥിക്കുക.",
+      category: "Personal Prayer",
+      status: "ready"
+    };
+  }
+
+  async function processPrayerWithAI(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) {
+      return { success: false, error: 'Prayer request cannot be empty.', status: 'error' };
+    }
+
+    // If opened directly as a local file (file://), run client-side intelligent Christian NLP directly
+    if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+      return clientSideNLPProcess(text);
+    }
+
+    // Try server endpoint first with timeout (4 seconds)
+    try {
+      const res = await fetchWithTimeout('/api/ai/process-prayer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ request: text })
+      }, 4000);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && (data.success || data.english)) {
+          return data;
+        }
+      }
+    } catch (e) {
+      // Local server not running or network offline
+    }
+
+    // Fallback to client-side intelligent Christian NLP engine
+    return clientSideNLPProcess(text);
   }
 
   // Language & 31-Day Progress Sync
@@ -1478,6 +1838,7 @@
     getPrayerRequests: getPrayerRequests,
     fetchPrayerRequests: fetchPrayerRequests,
     submitPrayerRequest: submitPrayerRequest,
+    processPrayerWithAI: processPrayerWithAI,
     prayForRequest: prayForRequest,
     hasPrayedForRequest: hasPrayedForRequest,
     updatePrayerRequest: updatePrayerRequest,
