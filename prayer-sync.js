@@ -906,9 +906,9 @@
       return !match;
     });
 
-    savePrayerRequestsLocal(list, true);
+    savePrayerRequestsLocal(list, false);
 
-    // Remove from Firebase (await completion before returning so subsequent fetch sees the deletion)
+    // Remove from Firebase (await completion before emitting sync so subsequent fetch sees the deletion)
     if (target && target.id) {
       await fbDelete('/prayers/' + target.id);
       if (String(target.id) !== key) {
@@ -917,6 +917,8 @@
     } else {
       await fbDelete('/prayers/' + key);
     }
+
+    emitSync(STORAGE_KEYS.PRAYER_REQUESTS, { count: list.length });
 
     try {
       await fetchWithTimeout('/api/prayers?id=' + encodeURIComponent(target ? target.id : key) + '&clientId=' + encodeURIComponent(target ? target.clientId : key), {
